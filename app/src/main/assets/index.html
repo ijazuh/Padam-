@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Padam</title>
+<meta name="claude:search" content="Padam (Malayalam for &quot;word&quot;) is a pocket language-learning app with 14 languages: English, Arabic, Spanish, Hindi, Russian, Malayalam, Sinhala, Tamil, Burmese, Punjabi, Bangla, Chinese, Japanese and Urdu. Pick a language from flag cards and the whole app takes that country's flag colors. Tap any word to hear it, practice with flashcards, learn the alphabet or script, and hear numbers. Works like a multilingual phrasebook and flashcard app on a phone.">
+<style>
+/* VOICE everyday learning, friendly, a little celebratory
+   IDEA a passport of flags: each language is a flag card; choosing one repaints the whole phrasebook in that flag
+   PICTURE the flag-card picker, then the flashcard with a big listen button
+   COLOUR set per language from its flag (header, buttons, listen button, thin flag stripe), white cards, #f0f0f0 frame
+   TYPE Figtree for English, Noto families for each script
+   LAYOUT phone first: header + flag stripe + four tabs; picker is a 2-column card grid (3–4 columns on wide screens) */
+:root{color-scheme:light;--bg:#ffffff;--ink:#1d2027;--mute:#5e6573;--co:#012169;--hd:#012169;--hdink:#ffffff;--out:#f0f0f0;--pale:#eef1f8;--line:#d9deea;--sf:#c8102e;--sfink:#ffffff;--sfsh:#8a0b20}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--out);color:var(--ink);font:17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--sf);outline-offset:2px}
+.t{unicode-bidi:isolate}
+.wrap{max-width:640px;margin:0 auto 16px;padding:0 16px 40px;background:var(--bg);border-radius:0 0 22px 22px;min-height:70vh}
+@media(max-width:672px){.wrap{margin:0 8px 12px}}
+.note{font-size:14px;color:var(--mute);margin:12px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;z-index:5;background:var(--hd);color:var(--hdink);padding-top:env(safe-area-inset-top,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.hd{max-width:640px;margin:0 auto;padding:12px 16px 0}
+.hrow{display:flex;align-items:center;gap:12px}
+.hrow svg{width:42px;height:28px;border-radius:5px;flex:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.55)}
+.hrow h1{margin:0;font-size:24px;line-height:1.1;font-weight:800;letter-spacing:-.02em;flex:1}
+.hrow h1 small{display:block;font-size:14px;font-weight:600;opacity:.85;letter-spacing:0}
+.chg{border:1.5px solid currentColor;background:transparent;color:inherit;border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;min-height:40px}
+.stripe{display:flex;height:5px;margin-top:10px}
+.stripe i{flex:1}
+nav{display:flex;gap:3px;margin-top:8px}
+nav a{flex:1;text-align:center;padding:10px 2px;color:inherit;text-decoration:none;font-weight:600;font-size:15px;border-radius:12px 12px 0 0;opacity:.82}
+nav a.on{background:var(--bg);color:var(--co);opacity:1}
+</style>
+<header><div class="hd">
+  <div class="hrow"><span id="hflag"></span><h1><span id="hname">Padam</span><small id="hsub">Choose a language</small></h1><button class="chg" id="chg">Change language</button></div>
+  <div class="stripe" id="stripe"></div>
+  <nav><a href="#practice" id="t-practice">Practice</a><a href="#words" id="t-words">Words</a><a href="#letters" id="t-letters">Letters</a><a href="#numbers" id="t-numbers">Numbers</a></nav>
+</div></header>
+
+<style>
+.pick{position:fixed;inset:0;z-index:20;background:#f4f5f7;overflow-y:auto;padding:calc(env(safe-area-inset-top,0px) + 22px) 16px 40px}
+.pick[hidden]{display:none}
+.pin{max-width:640px;margin:0 auto}
+.pick h2{font-size:clamp(28px,6vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;color:#16181d}
+.brand{font-weight:800;font-size:18px;letter-spacing:.02em;color:#16181d;margin-bottom:10px}
+.brand span{font-family:'Noto Sans Malayalam',sans-serif;font-weight:700;color:#138808;margin-left:4px}
+.pick p.sub{margin:0 0 18px;color:#5b616e;font-size:16px}
+.cards{display:flex;flex-direction:column;gap:10px}
+.card2{border:0;border-left:6px solid var(--c);background:#fff;border-radius:16px;padding:12px 16px 12px 12px;text-align:left;overflow:hidden;display:flex;align-items:center;gap:14px;width:100%;box-shadow:0 1px 2px rgba(0,0,0,.08),0 6px 18px rgba(0,0,0,.06);transition:transform .15s,box-shadow .15s;color:#16181d}
+.card2:hover{transform:translateX(2px);box-shadow:0 2px 4px rgba(0,0,0,.1),0 12px 24px rgba(0,0,0,.1)}
+.card2 svg{display:block;width:66px;height:44px;flex:none;border-radius:8px;box-shadow:0 0 0 1px rgba(0,0,0,.1)}
+.card2::after{content:'›';font-size:30px;line-height:1;color:#9aa0ab;flex:none}
+.card2 .cb{display:block;flex:1}
+.card2 .nat{font-size:22px;font-weight:700;line-height:1.35;display:block;overflow-wrap:anywhere}
+.card2 .eng{font-size:14px;color:#5b616e;display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 6px}
+.card2 .eng b{color:var(--c);font-weight:700;white-space:nowrap}
+.card2.cur{outline:3px solid var(--c);outline-offset:2px}
+.pick .close{position:sticky;top:0;float:right;border:0;background:#16181d;color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;min-height:40px}
+</style>
+<style>
+.splash{position:fixed;inset:0;z-index:50;background:#ececec;color:#16181d;display:grid;place-items:center;text-align:center;padding:24px;transition:opacity .35s}
+.splash.out{opacity:0;pointer-events:none}
+.splash .sb{font-weight:800;font-size:40px;letter-spacing:-.02em;line-height:1}
+.splash .sb span{font-family:'Noto Sans Malayalam',sans-serif;font-weight:700;font-size:26px;color:#5e6573;margin-left:8px}
+.splash .all{max-width:340px;margin:18px auto 0;font-size:20px;line-height:1.9}
+.splash .all span{margin:0 6px;white-space:nowrap;font-weight:700}
+@media (prefers-reduced-motion:reduce){.splash{transition:none}}
+</style>
+<div class="splash" id="splash" role="img" aria-label="Padam: the word for word in 14 languages">
+  <div><div class="sb">Padam<span>പദം</span></div><div class="all" id="sall"></div></div>
+</div>
+<div class="pick" id="pick" hidden><div class="pin">
+  <button class="close" id="pclose" hidden>Back</button>
+  <div class="brand">Padam <span>പദം</span></div>
+  <h2>Which language do you want to learn?</h2>
+  <p class="sub">Tap a language to start.</p>
+  <div class="cards" id="cards"></div>
+  <p class="note" style="margin-top:18px">Word counts depend on the free dictionaries available for each language. Arabic uses the UAE flag; Hindi, Malayalam, Tamil and Punjabi use India's flag.</p>
+</div></div>
+
+<style>
+.sel{width:100%;margin-top:16px;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-size:16px;min-height:48px}
+.card{margin-top:14px;background:var(--pale);border-radius:22px;padding:22px 18px 20px;text-align:center}
+.meta{font-size:14px;color:var(--mute)}
+.big{font-size:clamp(34px,11vw,56px);line-height:1.45;font-weight:700;margin:4px 0;overflow-wrap:anywhere}
+.play{width:92px;height:92px;border-radius:50%;border:0;background:var(--sf);color:var(--sfink);display:inline-grid;place-items:center;margin:8px 0 4px;box-shadow:0 6px 0 var(--sfsh)}
+.play:active{transform:translateY(4px);box-shadow:0 2px 0 var(--sfsh)}
+.play svg{width:42px;height:42px}
+.slow{border:1.5px solid var(--co);background:transparent;color:var(--co);border-radius:999px;padding:9px 16px;font-weight:600;min-height:44px;margin-left:8px}
+.reveal{min-height:86px;margin-top:10px;display:grid;place-items:center}
+.tr{font-size:21px;font-weight:600;color:var(--co);overflow-wrap:anywhere}
+.en{font-size:18px}
+.ghost{border:1.5px dashed var(--line);background:transparent;border-radius:14px;padding:12px 18px;color:var(--mute);font-weight:600;min-height:44px}
+.acts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:16px}
+.acts button{border:0;border-radius:16px;padding:15px 8px;font-weight:800;font-size:17px;min-height:56px}
+.again{background:var(--bg);border:1.5px solid var(--line)!important}
+.know{background:var(--co);color:#fff}
+.prog{margin:16px 0 6px;display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mute)}
+.bar{height:10px;background:var(--pale);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--co);border-radius:9px;width:0;transition:width .4s}
+.done b{display:block;font-size:28px;line-height:1.1;margin:10px 0 6px}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;font-size:15px;font-weight:600;min-height:44px}
+.chip.on{background:var(--co);border-color:var(--co);color:#fff}
+</style>
+<main class="wrap">
+<section id="v-practice" hidden>
+  <select class="sel" id="pcat" aria-label="Topic"></select>
+  <div class="prog"><span id="ptxt">Today: 0 learned</span><span id="ptot"></span></div>
+  <div class="bar"><i id="pbar"></i></div>
+  <div class="card" id="pcard"><p class="note">Choose a language to start.</p></div>
+  <p class="note">Listen, then say the word out loud. Your progress is saved separately for each language on this phone.</p>
+</section>
+
+<style>
+.search input{width:100%;font-size:17px;padding:13px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);margin-top:16px}
+.list{list-style:none;margin:0;padding:0}
+.row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line)}
+.row .a{font-size:24px;font-weight:700;line-height:1.5}
+.row .tt{font-size:15px;color:var(--co);font-weight:600;overflow-wrap:anywhere}
+.row .e{font-size:15px}
+.sp{width:50px;height:50px;border-radius:50%;border:0;background:var(--pale);color:var(--co);display:grid;place-items:center;flex:none}
+.sp svg{width:24px;height:24px}
+.sp.now{background:var(--sf);color:var(--sfink)}
+.more{display:block;width:100%;margin:16px 0;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:var(--pale);font-weight:700;min-height:50px}
+.empty{padding:30px 0;color:var(--mute);text-align:center}
+</style>
+<section id="v-words" hidden>
+  <div class="search"><input id="q" type="search" placeholder="Search…" autocomplete="off" aria-label="Search words"></div>
+  <select class="sel" id="wcat" aria-label="Topic" style="margin-top:10px"></select>
+  <p class="note" id="wcount"></p>
+  <p class="note" id="wsrc" style="margin-top:-6px"></p>
+  <ul class="list" id="list"></ul>
+  <button class="more" id="more" hidden>Show more</button>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+@media(min-width:520px){.grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.tile{border:0;background:var(--pale);border-radius:14px;padding:6px 2px 8px;min-height:76px;display:grid;place-items:center}
+.tile .t{font-size:28px;line-height:1.3;font-weight:700}
+.tile small{font-size:12px;color:var(--mute);overflow-wrap:anywhere;text-align:center}
+.tile.on{background:var(--co);color:#fff}
+.tile.on small{color:inherit}
+.ld{margin-top:14px;background:var(--pale);border-radius:22px;padding:18px}
+.ld .top{display:flex;gap:14px;align-items:center}
+.ld .L{font-size:64px;line-height:1.2;font-weight:700;min-width:84px;text-align:center}
+.ld h3{margin:0;font-size:22px;line-height:1.2}
+.ld .snd{font-size:15px;color:var(--mute)}
+.forms{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:14px 0 4px;text-align:center}
+@media(min-width:520px){.forms{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.forms button,.forms div{border:0;background:var(--bg);border-radius:12px;padding:6px 2px}
+.forms .t{font-size:28px;line-height:1.4;display:block}
+.forms small{font-size:12px;color:var(--mute)}
+.lh{font-size:20px;margin:22px 0 4px;color:var(--co)}
+.lb{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+</style>
+<section id="v-letters" hidden>
+  <p class="note" id="lnote">Tap a letter to hear it.</p>
+  <div class="ld" id="ldet"></div>
+  <div id="lgroups"></div>
+</section>
+
+<style>
+.nbox{margin-top:16px;background:var(--pale);border-radius:22px;padding:18px;text-align:center}
+.nbox input{width:100%;font-size:28px;font-weight:800;text-align:center;padding:10px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg)}
+.digits{font-size:36px;line-height:1.3;margin-top:10px;font-weight:700}
+.nw{font-size:26px;line-height:1.6;font-weight:700;overflow-wrap:anywhere}
+.ntr{font-size:17px;color:var(--co);font-weight:600;margin-bottom:6px}
+.steps{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.steps button{width:56px;height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-size:22px;font-weight:800}
+.ntab{width:100%;border-collapse:collapse}
+.ntab td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:middle}
+.ntab .d{font-size:20px;font-weight:800;width:4.2em;white-space:nowrap}
+.ntab .w{font-size:21px}
+.ntab .x{font-size:14px;color:var(--co)}
+.quiz{margin-top:16px;background:var(--pale);border-radius:22px;padding:18px;text-align:center}
+.quiz input{width:9em;font-size:24px;text-align:center;padding:8px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg)}
+.qbtn{border:0;border-radius:14px;padding:12px 18px;font-weight:800;background:var(--co);color:#fff;min-height:48px;margin:6px 4px}
+.res{min-height:28px;font-weight:700;margin-top:8px}
+.num h3{font-size:20px;margin:22px 0 8px;color:var(--co)}
+</style>
+<section id="v-numbers" class="num" hidden>
+  <div class="nbox">
+    <label for="nin" class="meta" id="nlab">Type a number</label>
+    <input id="nin" type="number" inputmode="numeric" min="0" value="25">
+    <div class="digits t" id="ndig"></div>
+    <div class="nw t" id="nword"></div>
+    <div class="ntr" id="ntr"></div>
+    <button class="play" id="nplay" aria-label="Hear the number"></button>
+    <div class="steps"><button id="nm" aria-label="Minus one">−</button><button id="np" aria-label="Plus one">+</button><button id="nr" aria-label="Random number">?</button></div>
+  </div>
+  <div class="quiz">
+    <b>Listening quiz</b>
+    <p class="note" style="margin:4px 0 8px">Press play, listen, and type the number you hear (0–100).</p>
+    <button class="qbtn" id="qplay">▶ Play a number</button><br>
+    <input id="qin" type="number" inputmode="numeric" aria-label="Your answer"> <button class="qbtn" id="qchk">Check</button>
+    <div class="res" id="qres"></div>
+  </div>
+  <h3 id="th1">Numbers</h3><table class="ntab" id="tn1"></table>
+  <p class="note" id="nnote"></p>
+</section>
+<p class="note" id="voice"></p>
+</main>
+
+<script>
+{
+const ICON='<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16 8.5a5 5 0 0 1 0 7" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- languages and flag colours ---------- */
+const STAR=(cx,cy,r,f)=>{let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*0.4:r;p+=(i?'L':'M')+(cx+rr*Math.cos(a)).toFixed(2)+','+(cy+rr*Math.sin(a)).toFixed(2)}return `<path d="${p}Z" fill="${f}"/>`};
+const FLAG={
+ gb:`<rect width="30" height="20" fill="#012169"/><path d="M0,0L30,20M30,0L0,20" stroke="#fff" stroke-width="4"/><path d="M0,0L30,20M30,0L0,20" stroke="#C8102E" stroke-width="1.5"/><path d="M15,0V20M0,10H30" stroke="#fff" stroke-width="6"/><path d="M15,0V20M0,10H30" stroke="#C8102E" stroke-width="3.4"/>`,
+ ae:`<rect width="30" height="20" fill="#fff"/><rect width="30" height="6.67" fill="#00732F"/><rect y="13.33" width="30" height="6.67" fill="#000"/><rect width="7.5" height="20" fill="#FF0000"/>`,
+ es:`<rect width="30" height="20" fill="#AA151B"/><rect y="5" width="30" height="10" fill="#F1BF00"/>`,
+ in:`<rect width="30" height="20" fill="#fff"/><rect width="30" height="6.67" fill="#FF9933"/><rect y="13.33" width="30" height="6.67" fill="#138808"/><circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width=".6"/><circle cx="15" cy="10" r=".5" fill="#000080"/>`,
+ ru:`<rect width="30" height="20" fill="#fff"/><rect y="6.67" width="30" height="6.67" fill="#0039A6"/><rect y="13.33" width="30" height="6.67" fill="#D52B1E"/>`,
+ lk:`<rect width="30" height="20" fill="#FFBE29"/><rect x="1" y="1" width="3.6" height="18" fill="#00534E"/><rect x="4.6" y="1" width="3.6" height="18" fill="#EB7400"/><rect x="9.2" y="1" width="19.8" height="18" fill="#8D153A"/><path d="M14 14.5c1-3 2.5-5 4.5-5.5 2 .3 3.5 1.8 4 4.5-.8 1-2 1.2-3 .8l-.6 1.7h-1l.3-1.8c-1.2 0-2.3.2-3.2.8z" fill="#FFBE29"/>`,
+ mm:`<rect width="30" height="20" fill="#FECB00"/><rect y="6.67" width="30" height="6.67" fill="#34B233"/><rect y="13.33" width="30" height="6.67" fill="#EA2839"/>${STAR(15,11,6.2,'#fff')}`,
+ bd:`<rect width="30" height="20" fill="#006A4E"/><circle cx="13.5" cy="10" r="6" fill="#F42A41"/>`,
+ cn:`<rect width="30" height="20" fill="#EE1C25"/>${STAR(5,5,3,'#FFFF00')}${STAR(10,2,1,'#FFFF00')}${STAR(12,4,1,'#FFFF00')}${STAR(12,7,1,'#FFFF00')}${STAR(10,9,1,'#FFFF00')}`,
+ jp:`<rect width="30" height="20" fill="#fff"/><circle cx="15" cy="10" r="6" fill="#BC002D"/>`,
+ pk:`<rect width="30" height="20" fill="#01411C"/><rect width="7.5" height="20" fill="#fff"/><circle cx="19.5" cy="10" r="5.4" fill="#fff"/><circle cx="21" cy="8.8" r="4.6" fill="#01411C"/>${STAR(22.4,7.6,1.8,'#fff')}`};
+const flagSVG=(k,cls='')=>`<svg class="${cls}" viewBox="0 0 30 20" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${FLAG[k]}</svg>`;
+const IN={hd:'#138808',co:'#0f6b06',sf:'#FF9933',sfink:'#3a1d00',pale:'#fff4e8',line:'#f1dcc3',stripe:['#FF9933','#ffffff','#138808']};
+const LANGS=[
+ {c:'en',name:'English',nat:'English',flag:'gb',tts:'en-GB',hd:'#012169',co:'#012169',sf:'#C8102E',sfink:'#fff',pale:'#eef1f8',line:'#d6dcec',stripe:['#012169','#ffffff','#C8102E'],font:'Figtree',l2:'Say it like',l3:'IPA',reveal:'Show pronunciation'},
+ {c:'ar',name:'Arabic',nat:'العربية',flag:'ae',tts:'ar-SA',hd:'#00732F',co:'#00732F',sf:'#E0001B',sfink:'#fff',pale:'#eaf5ee',line:'#cfe6d7',stripe:['#FF0000','#00732F','#ffffff','#000000'],font:'"Noto Naskh Arabic"',rtl:1},
+ {c:'es',name:'Spanish',nat:'Español',flag:'es',tts:'es-US',hd:'#AA151B',co:'#AA151B',sf:'#F1BF00',sfink:'#3a2a00',pale:'#fbeeee',line:'#f0d6d6',stripe:['#AA151B','#F1BF00','#F1BF00','#AA151B'],font:'Figtree'},
+ {c:'hi',name:'Hindi',nat:'हिन्दी',flag:'in',tts:'hi-IN',...IN,font:'"Noto Sans Devanagari"'},
+ {c:'ru',name:'Russian',nat:'Русский',flag:'ru',tts:'ru-RU',hd:'#0039A6',co:'#0039A6',sf:'#D52B1E',sfink:'#fff',pale:'#eef2fb',line:'#d3ddf2',stripe:['#ffffff','#0039A6','#D52B1E'],font:'Figtree'},
+ {c:'ml',name:'Malayalam',nat:'മലയാളം',flag:'in',tts:'ml-IN',...IN,font:'"Noto Sans Malayalam"'},
+ {c:'si',name:'Sinhala',nat:'සිංහල',flag:'lk',tts:'si-LK',hd:'#8D153A',co:'#8D153A',sf:'#FFBE29',sfink:'#3a2a00',pale:'#f9eef2',line:'#edd3dc',stripe:['#00534E','#EB7400','#FFBE29','#8D153A'],font:'"Noto Sans Sinhala"'},
+ {c:'ta',name:'Tamil',nat:'தமிழ்',flag:'in',tts:'ta-IN',...IN,font:'"Noto Sans Tamil"'},
+ {c:'my',name:'Burmese',nat:'မြန်မာ',flag:'mm',tts:'my-MM',hd:'#1f7a2a',co:'#1f7a2a',sf:'#FECB00',sfink:'#3a2a00',pale:'#eef7ef',line:'#d3e8d6',stripe:['#FECB00','#34B233','#EA2839'],font:'"Noto Sans Myanmar"'},
+ {c:'pa',name:'Punjabi',nat:'ਪੰਜਾਬੀ',flag:'in',tts:'pa-IN',...IN,font:'"Noto Sans Gurmukhi"'},
+ {c:'bn',name:'Bangla',nat:'বাংলা',flag:'bd',tts:'bn-BD',hd:'#006A4E',co:'#006A4E',sf:'#F42A41',sfink:'#fff',pale:'#e9f4f0',line:'#cde5dc',stripe:['#006A4E','#F42A41','#006A4E'],font:'"Noto Sans Bengali"'},
+ {c:'zh',name:'Chinese',nat:'中文',flag:'cn',tts:'zh-CN',hd:'#DE2910',co:'#C21F0A',sf:'#FFDE00',sfink:'#5a1a00',pale:'#fdf0ee',line:'#f4d6d1',stripe:['#DE2910','#FFDE00','#DE2910'],font:'"Noto Sans SC"',l2:'Pinyin'},
+ {c:'ja',name:'Japanese',nat:'日本語',flag:'jp',tts:'ja-JP',hd:'#BC002D',co:'#BC002D',sf:'#ffffff',sfink:'#BC002D',pale:'#fbeef1',line:'#f0d3da',stripe:['#ffffff','#BC002D','#ffffff'],font:'"Noto Sans JP"'},
+ {c:'ur',name:'Urdu',nat:'اردو',flag:'pk',tts:'ur-PK',hd:'#01411C',co:'#01411C',sf:'#ffffff',sfink:'#01411C',pale:'#ecf4ef',line:'#d1e3d7',stripe:['#ffffff','#01411C','#01411C','#01411C'],font:'"Noto Nastaliq Urdu","Noto Naskh Arabic"',rtl:1}];
+const BY={};LANGS.forEach(l=>BY[l.c]=l);
+const COUNTS={en:10000,ar:10000,es:10000,hi:10000,ru:10000,ml:10000,si:10000,ta:4035,my:10000,pa:1157,bn:10000,zh:10000,ja:10000,ur:7812};
+
+/* colour helpers (no color-mix, for older Android WebViews) */
+const hx=h=>{h=h.replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16))};
+const mix=(a,b,t)=>{const A=hx(a),B=hx(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const isDark=()=>{const t=document.documentElement.dataset.theme;if(t==='dark')return true;if(t==='light')return false;return window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches};
+let LANG=null;
+const applyTheme=()=>{const l=LANG||LANGS[0];const r=document.documentElement.style;const d=isDark();
+  const set=(k,v)=>r.setProperty('--'+k,v);
+  set('hd',l.hd);set('hdink','#ffffff');set('sf',l.sf);set('sfink',l.sfink);set('sfsh',mix(l.sf,'#000000',.35));
+  if(d){set('bg',mix(l.hd,'#0b0b0d',.86));set('ink','#f1f2f4');set('mute','#b3b8c2');set('co',mix(l.co,'#ffffff',.45));set('out','#0b0b0d');set('pale',mix(l.hd,'#0b0b0d',.72));set('line',mix(l.hd,'#0b0b0d',.6));document.documentElement.style.colorScheme='dark'}
+  else{set('bg','#ffffff');set('ink','#1d2027');set('mute','#5e6573');set('co',l.co);set('out','#f0f0f0');set('pale',l.pale);set('line',l.line);document.documentElement.style.colorScheme='light'}
+  if(l.sf==='#ffffff')set('sfsh',d?'#000000':mix(l.hd,'#ffffff',.55));
+  const ss=document.getElementById('dyn')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'dyn'}));
+  ss.textContent=`.t{font-family:${l.font},Figtree,system-ui,sans-serif;${l.rtl?'direction:rtl;':''}}`;
+  try{if(!window.SPLASH_ON&&window.AndroidTTS&&AndroidTTS.setBarColor)AndroidTTS.setBarColor(l.hd)}catch(e){}};
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme)}catch(e){}
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- saved state ---------- */
+const KEY='sayitworld.v1'; /* storage key kept so saved progress survives the rename */
+let ST={lang:null,p:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s)ST=Object.assign(ST,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(ST))}catch(e){}};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
+const P=()=>{const c=LANG.c;if(!ST.p[c])ST.p[c]={learned:{},cat:-1,deck:[],day:'',doneToday:0};return ST.p[c]};
+
+/* ---------- speech ---------- */
+const AT=window.AndroidTTS;const synth=window.speechSynthesis;let voices=[];
+const pickVoice=tag=>{const base=tag.split('-')[0];return voices.find(v=>v.lang.replace('_','-')===tag&&/google/i.test(v.name))||voices.find(v=>v.lang.replace('_','-')===tag)||voices.find(v=>v.lang.toLowerCase().startsWith(base)&&/google/i.test(v.name))||voices.find(v=>v.lang.toLowerCase().startsWith(base))||null};
+const checkVoice=()=>{if(!LANG)return;const n=LANG.name;
+  if(AT){setTimeout(()=>{try{$('voice').innerHTML=AT.isReady(LANG.tts)?'':`${n} voice is not installed on this phone. <button class="chip" id="inst">Install ${esc(n)} voice</button>`}catch(e){}},1200);return}
+  if(!synth){$('voice').textContent='This browser cannot speak. Open the page in Chrome.';return}
+  $('voice').textContent=(voices.length&&!pickVoice(LANG.tts))?`No ${n} voice found on this device. On Android: Settings → System → Languages → Text-to-speech output → Google engine settings → Install voice data → ${n}.`:''};
+const loadVoices=()=>{try{voices=synth?synth.getVoices():[]}catch(e){voices=[]}checkVoice()};
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
+document.addEventListener('click',e=>{if(e.target.id==='inst'){try{AT.installVoice(LANG.tts)}catch(x){}}});
+const speak=(t,rate)=>{rate=rate||0.85;if(!LANG)return;if(AT){try{AT.speak(String(t),rate/0.85,LANG.tts)}catch(e){}return}if(!synth)return;
+  try{synth.cancel();const u=new SpeechSynthesisUtterance(String(t));const v=pickVoice(LANG.tts);u.lang=v?v.lang:LANG.tts;if(v)u.voice=v;u.rate=rate;synth.speak(u)}catch(e){}};
+const flash=t=>{document.querySelectorAll('.sp.now').forEach(x=>x.classList.remove('now'));t.classList.add('now');setTimeout(()=>t.classList.remove('now'),900)};
+
+/* ---------- tabs ---------- */
+const TABS=['practice','words','letters','numbers'];
+const show=()=>{const v=(location.hash||'#practice').slice(1);const ok=TABS.includes(v)?v:'practice';
+  for(const n of TABS){$('v-'+n).hidden=n!==ok;$('t-'+n).classList.toggle('on',n===ok)}window.scrollTo(0,0)};
+window.addEventListener('hashchange',show);show();
+
+/* ---------- picker ---------- */
+const drawCards=()=>{$('cards').innerHTML=LANGS.map(l=>`<button class="card2${LANG&&LANG.c===l.c?' cur':''}" data-c="${l.c}" style="--c:${l.hd}">${flagSVG(l.flag)}<span class="cb"><span class="nat t" style="font-family:${l.font.replace(/"/g,"'")},Figtree,sans-serif${l.rtl?';direction:rtl;text-align:left':''}">${esc(l.nat)}</span><span class="eng">${esc(l.name)}<b>${COUNTS[l.c].toLocaleString()} words</b></span></span></button>`).join('')};
+const openPick=()=>{drawCards();$('pclose').hidden=!LANG;$('pick').hidden=false;$('pick').scrollTop=0};
+$('cards').addEventListener('click',e=>{const b=e.target.closest('.card2');if(!b)return;$('pick').hidden=true;chooseLang(b.dataset.c)});
+$('chg').addEventListener('click',openPick);$('pclose').addEventListener('click',()=>{$('pick').hidden=true});
+
+/* ---------- data ---------- */
+let W=[],CATS=[],CHK=0,NOTE='',LET=null,NUM=null;
+const getJSON=async(url,onp)=>{const res=await fetch(url);if(!res.body||!res.body.getReader)return res.json();const rd=res.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(onp)onp(got)}
+  const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length}return JSON.parse(new TextDecoder().decode(all))};
+const chooseLang=async c=>{LANG=BY[c];ST.lang=c;save();applyTheme();
+  $('hflag').innerHTML=flagSVG(LANG.flag);$('hname').textContent=LANG.nat===LANG.name?LANG.name:LANG.name;$('hsub').textContent=LANG.nat===LANG.name?'Padam':LANG.nat;
+  $('hsub').className=LANG.nat===LANG.name?'':'t';
+  $('stripe').innerHTML=LANG.stripe.map(x=>`<i style="background:${x}"></i>`).join('');
+  document.title='Padam · '+LANG.name;
+  $('q').placeholder=c==='en'?'Search a word…':`Search in English or ${LANG.name}…`;
+  W=[];$('pcard').innerHTML='<p class="note">Loading words…</p>';$('list').innerHTML='';
+  checkVoice();
+  try{if(!LET)LET=await getJSON('letters.json');if(!NUM)NUM=await getJSON('numbers.json')}catch(e){}
+  drawLetters();drawNumbers();
+  try{const d=await getJSON(`data/${c}.json`,got=>{$('pcard').innerHTML=`<p class="note">Loading ${esc(LANG.name)} words… ${Math.round(got/1024)} KB</p>`});
+    if(LANG.c!==c)return;W=d.words;CATS=d.cats;CHK=d.checked||0;NOTE=d.note||'';
+    const p=P();if(p.cat>=CATS.length)p.cat=-1;
+    fillSel($('pcat'),p.cat,CATS.length>1?'All words, most common first':'All words');fillSel($('wcat'),-1,'All words');
+    if(p.day!==today()){p.day=today();p.doneToday=0}if(!p.deck.length)buildDeck();save();
+    shown=false;drawCard();wc=-1;lim=80;q='';$('q').value='';drawList()}
+  catch(e){$('pcard').innerHTML='<p class="note">Could not load the word list. Check your connection and reload.</p>'}};
+
+/* ---------- practice ---------- */
+const inCat=i=>{const p=P();return p.cat<0||W[i][3]===p.cat};
+const buildDeck=()=>{const p=P();const d=[];for(let i=0;i<W.length&&d.length<15;i++)if(inCat(i)&&!p.learned[i])d.push(i);p.deck=d;save()};
+const fillSel=(el,cur,allLabel)=>{el.innerHTML=`<option value="-1">${allLabel}</option>`+CATS.map((c,i)=>`<option value="${i}"${i===cur?' selected':''}>${esc(c)}</option>`).join('')};
+let shown=false;
+const drawCard=()=>{if(!W.length)return;const p=P();
+  let tot=0,ln=0;for(let i=0;i<W.length;i++)if(inCat(i)){tot++;if(p.learned[i])ln++}
+  $('ptxt').textContent=`Today: ${p.doneToday} learned`;$('ptot').textContent=`${p.cat<0?'All':CATS[p.cat]}: ${ln.toLocaleString()} / ${tot.toLocaleString()}`;
+  $('pbar').style.width=(tot?ln/tot*100:0)+'%';
+  if(!p.deck.length){$('pcard').innerHTML=`<div class="done"><b>Well done!</b>You finished this set.<br><br><button class="chip on" id="next15">Learn more words</button></div>`;return}
+  const i=p.deck[0],w=W[i];
+  $('pcard').innerHTML=`<div class="meta">${esc(CATS[w[3]]||'')} · ${p.deck.length} left in this set</div><div class="big t" lang="${LANG.c}">${esc(w[0])}</div>
+  <div><button class="play" id="pp" aria-label="Listen">${ICON}</button><button class="slow" id="ps">Slow</button></div>
+  <div class="reveal">${shown?`<div>${w[1]?`<div class="tr">${esc(w[1])}</div>`:''}<div class="en">${esc(w[2])}</div></div>`:`<button class="ghost" id="rv">${esc(LANG.reveal||'Show meaning')}</button>`}</div>
+  <div class="acts"><button class="again" id="ag">Again later</button><button class="know" id="kn">I know it</button></div>`};
+$('pcard').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const p=P();const i=p.deck[0];
+  if(t.id==='pp')speak(W[i][0]);else if(t.id==='ps')speak(W[i][0],0.5);
+  else if(t.id==='rv'){shown=true;drawCard()}
+  else if(t.id==='kn'){p.learned[i]=1;p.deck.shift();p.doneToday++;shown=false;save();drawCard();if(p.deck.length)speak(W[p.deck[0]][0])}
+  else if(t.id==='ag'){p.deck.push(p.deck.shift());shown=false;save();drawCard();speak(W[p.deck[0]][0])}
+  else if(t.id==='next15'){buildDeck();drawCard()}});
+$('pcat').addEventListener('change',e=>{P().cat=+e.target.value;shown=false;buildDeck();drawCard()});
+
+/* ---------- words ---------- */
+const flat=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ًͯ-़ٰٟँ]/g,'').replace(/[ʿʾ'’\-·]/g,'');
+let wc=-1,lim=80,q='';
+const drawList=()=>{if(!W.length)return;const qq=q.trim();const ql=flat(qq);
+  const rs=[];for(let i=0;i<W.length;i++){const w=W[i];if(wc>=0&&w[3]!==wc)continue;
+    if(qq&&!(flat(w[0]).includes(ql)||flat(w[2]).includes(ql)||flat(w[1]).includes(ql)))continue;rs.push(i)}
+  $('wcount').textContent=`${rs.length.toLocaleString()} ${rs.length===1?'entry':'entries'}`;
+  $('wsrc').textContent=NOTE+(CHK?` Entries marked “auto” were added automatically from free dictionaries, so a few may be off.`:(LANG.c!=='en'?' Meanings were added automatically from free dictionaries, so a few may be off.':''));
+  $('list').innerHTML=rs.length?rs.slice(0,lim).map(i=>{const w=W[i];return `<li class="row"><button class="sp" data-i="${i}" aria-label="Listen">${ICON}</button><div><div class="a t" lang="${LANG.c}">${esc(w[0])}</div>${w[1]?`<div class="tt">${esc(w[1])}</div>`:''}<div class="e">${esc(w[2])}${CHK&&i>=CHK?' <span class="meta">· auto</span>':''}</div></div></li>`}).join(''):'<li class="empty">Nothing found. Try another word.</li>';
+  $('more').hidden=rs.length<=lim};
+$('q').addEventListener('input',e=>{q=e.target.value;lim=80;drawList()});
+$('wcat').addEventListener('change',e=>{wc=+e.target.value;lim=80;drawList()});
+$('more').addEventListener('click',()=>{lim+=150;drawList()});
+$('list').addEventListener('click',e=>{const t=e.target.closest('.sp');if(!t)return;speak(W[t.dataset.i][0]);flash(t)});
+
+/* ---------- letters ---------- */
+let LS={g:0,i:0};
+const drawLetters=()=>{if(!LET||!LET[LANG.c]){$('lgroups').innerHTML='';$('ldet').innerHTML='';return}const L=LET[LANG.c];
+  if(LS.g>=L.groups.length||LS.i>=L.groups[LS.g][1].length)LS={g:0,i:0};
+  const it=L.groups[LS.g][1][LS.i];const [ch,ro,nt]=it;const ttsCh=ch.split(' ')[0];
+  let extra='';
+  if(L.matras&&L.matras.length&&/onsonant/.test(L.groups[LS.g][0])){const base=ro.replace(/a$/,'');
+    extra=`<p class="note" style="margin:10px 0 0">With every vowel sign (tap to hear):</p><div class="forms">${L.matras.map((m,j)=>`<button data-s="${esc(ch+m)}"><span class="t">${esc(ch+m)}</span><small>${esc(base+(L.mroman[j]||''))}</small></button>`).join('')}</div>`}
+  if(L.join){const TW='ـ';const j=!L.join.includes(ch);const f=[['Alone',ch],['Start',j?ch+TW:ch],['Middle',TW+ch+(j?TW:'')],['End',TW+ch]];
+    extra=`<div class="forms" style="grid-template-columns:repeat(4,minmax(0,1fr))">${f.map(x=>`<div><span class="t">${x[1]}</span><small>${x[0]}</small></div>`).join('')}</div>${j?'':'<p class="note">This letter never joins to the letter after it.</p>'}`}
+  $('ldet').innerHTML=`<div class="top"><div class="L t">${esc(ch)}</div><div><h3>${esc(ro)}</h3>${nt?`<div class="snd">${esc(nt)}</div>`:''}<div class="lb"><button class="chip" data-s="${esc(ttsCh)}">▶ Hear it</button></div></div></div>${extra}`;
+  $('lgroups').innerHTML=L.groups.map((g,gi)=>`<h3 class="lh">${esc(g[0])}</h3><div class="grid">${g[1].map((x,i)=>`<button class="tile${gi===LS.g&&i===LS.i?' on':''}" data-g="${gi}" data-i="${i}"><span class="t">${esc(x[0].split(' ')[0])}</span><small>${esc(x[1])}</small></button>`).join('')}</div>`).join('');
+  $('lnote').textContent={zh:'Chinese has no alphabet: each character is a word or syllable. Start with the four tones and some common characters.',ja:'Japanese uses two syllable alphabets (hiragana and katakana) plus kanji. Start here with the kana.',en:'The English alphabet has 26 letters. Tap a letter to hear its name.'}[LANG.c]||'Tap a letter to hear it.'};
+$('lgroups').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t)return;LS={g:+t.dataset.g,i:+t.dataset.i};drawLetters();const it=LET[LANG.c].groups[LS.g][1][LS.i];speak(LANG.c==='es'?it[1]:LANG.c==='en'?it[0]:it[0].split(' ')[0],0.7);$('ldet').scrollIntoView({block:'nearest'})});
+$('ldet').addEventListener('click',e=>{const t=e.target.closest('[data-s]');if(t)speak(t.dataset.s,0.7)});
+
+/* ---------- numbers ---------- */
+const DIG={ar:'٠١٢٣٤٥٦٧٨٩',ur:'۰۱۲۳۴۵۶۷۸۹',hi:'०१२३४५६७८९',bn:'০১২৩৪৫৬৭৮৯',pa:'੦੧੨੩੪੫੬੭੮੯',ml:'൦൧൨൩൪൫൬൭൮൯',ta:'௦௧௨௩௪௫௬௭௮௯',my:'၀၁၂၃၄၅၆၇၈၉'};
+const native=n=>{const d=DIG[LANG.c];return d?String(n).replace(/\d/g,x=>d[x]):''};
+const grp3=n=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');
+const indian=n=>{const s=String(n);if(s.length<=3)return s;const last=s.slice(-3);let rest=s.slice(0,-3);const g=[];while(rest.length>2){g.unshift(rest.slice(-2));rest=rest.slice(0,-2)}if(rest)g.unshift(rest);return g.join(',')+','+last};
+/* English */
+const EO='zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split(' ');
+const ET=',,twenty,thirty,forty,fifty,sixty,seventy,eighty,ninety'.split(',');
+const en99=n=>n<20?EO[n]:ET[Math.floor(n/10)]+(n%10?'-'+EO[n%10]:'');
+const en999=n=>{const h=Math.floor(n/100),r=n%100;return (h?EO[h]+' hundred'+(r?' and ':''):'')+(r||!h?en99(r):'')};
+const enNum=n=>{if(n===0)return 'zero';const p=[];const m=Math.floor(n/1e6),t=Math.floor(n%1e6/1000),r=n%1000;if(m)p.push(en999(m)+' million');if(t)p.push(en999(t)+' thousand');if(r)p.push((p.length&&r<100?'and ':'')+en999(r));return p.join(' ')};
+/* Arabic */
+const AU=[['صِفْر','ṣifr'],['وَاحِد','wāḥid'],['اِثْنَان','ithnān'],['ثَلَاثَة','thalātha'],['أَرْبَعَة','arbaʿa'],['خَمْسَة','khamsa'],['سِتَّة','sitta'],['سَبْعَة','sabʿa'],['ثَمَانِيَة','thamāniya'],['تِسْعَة','tisʿa'],['عَشَرَة','ʿashara']];
+const AT10=[null,null,['عِشْرُون','ʿishrūn'],['ثَلَاثُون','thalāthūn'],['أَرْبَعُون','arbaʿūn'],['خَمْسُون','khamsūn'],['سِتُّون','sittūn'],['سَبْعُون','sabʿūn'],['ثَمَانُون','thamānūn'],['تِسْعُون','tisʿūn']];
+const AH=[null,['مِئَة','miʾa'],['مِئَتَان','miʾatān'],['ثَلَاثُمِئَة','thalāthumiʾa'],['أَرْبَعُمِئَة','arbaʿumiʾa'],['خَمْسُمِئَة','khamsumiʾa'],['سِتُّمِئَة','sittumiʾa'],['سَبْعُمِئَة','sabʿumiʾa'],['ثَمَانِيمِئَة','thamānimiʾa'],['تِسْعُمِئَة','tisʿumiʾa']];
+const a100=n=>{if(n<=10)return AU[n];if(n===11)return ['أَحَدَ عَشَرَ','aḥada ʿashar'];if(n===12)return ['اِثْنَا عَشَرَ','ithnā ʿashar'];if(n<20)return [AU[n-10][0]+'َ عَشَرَ',AU[n-10][1]+'ta ʿashar'];const t=Math.floor(n/10),u=n%10;if(!u)return AT10[t];return [AU[u][0]+' وَ'+AT10[t][0],AU[u][1]+' wa-'+AT10[t][1]]};
+const arNum=n=>{if(n===0)return AU[0];const p=[];const th=Math.floor(n/1000),h=Math.floor(n%1000/100),r=n%100;if(th)p.push(th===1?['أَلْف','alf']:th===2?['أَلْفَان','alfān']:[AU[th][0]+'ُ آلَاف',AU[th][1]+'tu ālāf']);if(h)p.push(AH[h]);if(r)p.push(a100(r));return [p.map(x=>x[0]).join(' وَ'),p.map(x=>x[1]).join(' wa-')]};
+/* Hindi / Urdu / Bangla share the lakh–crore pattern */
+const lakhNum=(L100,words,romans)=>n=>{if(n===0)return L100[0];const p=[];const cr=Math.floor(n/1e7),lk=Math.floor(n%1e7/1e5),th=Math.floor(n%1e5/1000),hu=Math.floor(n%1000/100),r=n%100;
+  if(cr)p.push([L100[cr][0]+' '+words.cr,L100[cr][1]+' '+romans.cr]);if(lk)p.push([L100[lk][0]+' '+words.lk,L100[lk][1]+' '+romans.lk]);if(th)p.push([L100[th][0]+' '+words.th,L100[th][1]+' '+romans.th]);
+  if(hu)p.push(words.hu(hu,L100));if(r)p.push(L100[r]);return [p.map(x=>x[0]).join(' '),p.map(x=>x[1]).join(' ')]};
+/* Spanish */
+const U30=['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince','dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco','veintiséis','veintisiete','veintiocho','veintinueve'];
+const ES10=[null,null,null,'treinta','cuarenta','cincuenta','sesenta','setenta','ochenta','noventa'];
+const ESH=[null,'ciento','doscientos','trescientos','cuatrocientos','quinientos','seiscientos','setecientos','ochocientos','novecientos'];
+const es100=n=>{if(n<30)return U30[n];const t=Math.floor(n/10),u=n%10;return u?ES10[t]+' y '+U30[u]:ES10[t]};
+const es1000=n=>{if(n===100)return 'cien';const h=Math.floor(n/100),r=n%100;const p=[];if(h)p.push(ESH[h]);if(r)p.push(es100(r));return p.join(' ')};
+const apo=s=>s.replace(/veintiuno$/,'veintiún').replace(/(^|\s)uno$/,'$1un');
+const esNum=n=>{if(n===0)return 'cero';const p=[];const m=Math.floor(n/1e6),th=Math.floor(n%1e6/1000),r=n%1000;if(m)p.push(m===1?'un millón':apo(es1000(m))+' millones');if(th)p.push(th===1?'mil':apo(es1000(th))+' mil');if(r)p.push(es1000(r));return p.join(' ')};
+/* Russian */
+const RU1=['ноль','один','два','три','четыре','пять','шесть','семь','восемь','девять','десять','одиннадцать','двенадцать','тринадцать','четырнадцать','пятнадцать','шестнадцать','семнадцать','восемнадцать','девятнадцать'];
+const RU10=[null,null,'двадцать','тридцать','сорок','пятьдесят','шестьдесят','семьдесят','восемьдесят','девяносто'];
+const RUH=[null,'сто','двести','триста','четыреста','пятьсот','шестьсот','семьсот','восемьсот','девятьсот'];
+const ru999=(n,fem)=>{const p=[];const h=Math.floor(n/100),r=n%100;if(h)p.push(RUH[h]);if(r){if(r<20)p.push(r);else{p.push(RU10[Math.floor(r/10)]);if(r%10)p.push(r%10)}}
+  return p.map(x=>typeof x==='number'?(fem&&x===1?'одна':fem&&x===2?'две':RU1[x]):x).join(' ')};
+const ruForm=(n,f)=>{const a=n%100,b=n%10;if(a>=11&&a<=14)return f[2];if(b===1)return f[0];if(b>=2&&b<=4)return f[1];return f[2]};
+const ruNum=n=>{if(n===0)return 'ноль';const p=[];const m=Math.floor(n/1e6),t=Math.floor(n%1e6/1000),r=n%1000;
+  if(m)p.push((m===1?'':ru999(m,false)+' ')+ruForm(m,['миллион','миллиона','миллионов']));
+  if(t)p.push((t===1?'':ru999(t,true)+' ')+ruForm(t,['тысяча','тысячи','тысяч']));if(r)p.push(ru999(r,false));return p.join(' ')};
+const RT={'а':'a','б':'b','в':'v','г':'g','д':'d','е':'e','ё':'yo','ж':'zh','з':'z','и':'i','й':'y','к':'k','л':'l','м':'m','н':'n','о':'o','п':'p','р':'r','с':'s','т':'t','у':'u','ф':'f','х':'kh','ц':'ts','ч':'ch','ш':'sh','щ':'shch','ъ':'','ы':'y','ь':'','э':'e','ю':'yu','я':'ya'};
+const ruTr=s=>s.replace(/(^|[\sаеиоуыэюяъь])е/g,'$1ye').split('').map(c=>RT[c]!==undefined?RT[c]:c).join('');
+/* Chinese */
+const ZD='零一二三四五六七八九';const ZP={'零':'líng','一':'yī','二':'èr','两':'liǎng','三':'sān','四':'sì','五':'wǔ','六':'liù','七':'qī','八':'bā','九':'jiǔ','十':'shí','百':'bǎi','千':'qiān','万':'wàn','亿':'yì'};
+const zh4=(n,lead)=>{const d=[Math.floor(n/1000),Math.floor(n%1000/100),Math.floor(n%100/10),n%10];const U=['千','百','十',''];let s='',zero=false,started=false;
+  for(let i=0;i<4;i++){if(d[i]){if(zero&&started)s+='零';zero=false;started=true;let dg=ZD[d[i]];if(d[i]===2&&(i===0))dg='两';if(i===2&&d[i]===1&&!s&&lead)dg='';s+=dg+U[i]}else{if(started)zero=true}}
+  return s};
+const zhNum=n=>{if(n===0)return '零';const yi=Math.floor(n/1e8),wan=Math.floor(n%1e8/1e4),r=n%1e4;let s='';
+  if(yi)s+=zh4(yi,true)+'亿';if(wan){if(yi&&wan<1000)s+='零';s+=zh4(wan,!s)+'万'}if(r){if((yi||wan)&&r<1000)s+='零';s+=zh4(r,!s)}
+  return s.replace(/^二(万|亿)/,'两$1')};
+const zhPy=s=>[...s].map(c=>ZP[c]||c).join(' ');
+/* Japanese */
+const JK='〇一二三四五六七八九';const JR=['zero','ichi','ni','san','yon','go','roku','nana','hachi','kyū'];
+const ja4=(n)=>{const k=[],r=[];const s=Math.floor(n/1000),h=Math.floor(n%1000/100),t=Math.floor(n%100/10),u=n%10;
+  if(s){k.push((s>1?JK[s]:'')+'千');r.push(s===1?'sen':s===3?'sanzen':s===8?'hassen':JR[s]+'sen')}
+  if(h){k.push((h>1?JK[h]:'')+'百');r.push(h===1?'hyaku':h===3?'sanbyaku':h===6?'roppyaku':h===8?'happyaku':JR[h]+'hyaku')}
+  if(t){k.push((t>1?JK[t]:'')+'十');r.push((t>1?JR[t]:'')+'jū')}
+  if(u){k.push(JK[u]);r.push(JR[u])}return [k.join(''),r.join(' ')]};
+const jaNum=n=>{if(n===0)return ['零','rei / zero'];const ok=Math.floor(n/1e8),man=Math.floor(n%1e8/1e4),rest=n%1e4;const K=[],R=[];
+  if(ok){const a=ja4(ok);K.push(a[0]+'億');R.push(a[1]+' oku')}if(man){const a=ja4(man);K.push(a[0]+'万');R.push((man===1?'ichi':a[1])+' man')}if(rest){const a=ja4(rest);K.push(a[0]);R.push(a[1])}
+  return [K.join(''),R.join(' ')]};
+/* per-language number engine: returns [word, roman] or null (then digits are spoken) */
+const NUMF={
+ en:{max:999999999,f:n=>[enNum(n),'']},
+ ar:{max:9999,f:arNum},
+ es:{max:999999999,f:n=>{const w=esNum(n);return [w,'']}},
+ ru:{max:999999999,f:n=>{const w=ruNum(n);return [w,ruTr(w)]}},
+ zh:{max:999999999,f:n=>{const w=zhNum(n);return [w,zhPy(w)]}},
+ ja:{max:999999999,f:jaNum},
+ hi:{max:999999999,f:null},ur:{max:999999999,f:null},bn:{max:999999999,f:null}};
+const setupLakh=()=>{if(!NUM)return;
+  NUMF.hi.f=lakhNum(NUM.H100,{cr:'करोड़',lk:'लाख',th:'हज़ार',hu:(h,L)=>[L[h][0]+' सौ',L[h][1]+' sau']},{cr:'karoṛ',lk:'lākh',th:'hazār'});
+  const B=NUM.Ubig;NUMF.ur.f=lakhNum(NUM.U100,{cr:B.karor,lk:B.lakh,th:B.hazar,hu:(h,L)=>[L[h][0]+' '+B.sau,L[h][1]+' sau']},{cr:'karoṛ',lk:'lākh',th:'hazār'});
+  const BS=['','একশো','দুশো','তিনশো','চারশো','পাঁচশো','ছয়শো','সাতশো','আটশো','নয়শো'],BR=['','eksho','dusho','tinsho','chārsho','pānchsho','chhoysho','sātsho','āṭsho','noysho'];
+  NUMF.bn.f=lakhNum(NUM.B100,{cr:'কোটি',lk:'লাখ',th:'হাজার',hu:h=>[BS[h],BR[h]]},{cr:'koṭi',lk:'lākh',th:'hājār'})};
+const numWord=n=>{const e=NUMF[LANG.c];if(e&&e.f)return e.f(n);const T=NUM&&NUM[LANG.c];if(T){const r=T.find(x=>x[0]===n);if(r)return [r[1],r[2]]}return null};
+const drawNum=()=>{let n=Math.round(+$('nin').value);const mx=(NUMF[LANG.c]||{max:999999999}).max;if(!(n>=0))n=0;if(n>mx)n=mx;
+  const lk=['hi','ur','bn','pa','ml','ta'].includes(LANG.c);const shown=lk?indian(n):grp3(n);const nat=native(lk?indian(n):n);
+  $('ndig').textContent=nat&&nat!==shown?shown+'  ·  '+nat:shown;
+  const w=numWord(n);$('nword').textContent=w?w[0]:'';$('ntr').textContent=w?(w[1]||(LANG.c==='es'?'':'')):'Tap play to hear it in '+LANG.name;return w?w[0]:String(n)};
+const drawNumbers=()=>{if(!LANG)return;setupLakh();const mx=(NUMF[LANG.c]||{max:999999999}).max;
+  $('nin').max=mx;$('nlab').textContent=`Type any number from 0 to ${grp3(mx)}`;drawNum();$('nplay').innerHTML=ICON;
+  let rows=[];const has=NUMF[LANG.c]&&NUMF[LANG.c].f;
+  const list=has?[...Array(21).keys(),30,40,50,60,70,80,90,100,1000,100000,1000000]:(NUM&&NUM[LANG.c]?NUM[LANG.c].map(x=>x[0]):[]);
+  rows=list.map(n=>{const w=numWord(n);if(!w)return '';const lk=['hi','ur','bn','pa','ml','ta'].includes(LANG.c);const d=lk?indian(n):grp3(n);const nat=native(n);
+    return `<tr><td class="d">${d}${nat&&nat!==d?` <span class="t" style="font-size:15px;color:var(--mute)">${nat}</span>`:''}</td><td class="x">${esc(w[1]||'')}</td><td class="w t">${esc(w[0])}</td><td style="width:56px"><button class="sp" data-s="${esc(w[0])}" aria-label="Hear">${ICON}</button></td></tr>`}).join('');
+  $('th1').textContent=has?'0 to 20, tens and big numbers':'Number words';$('tn1').innerHTML=rows;
+  $('nnote').textContent=has?(LANG.c==='ar'?'Arabic counting form used with masculine nouns; the reader goes up to 9,999.':''):`For other numbers, tap play: your phone's ${LANG.name} voice reads them aloud.`};
+$('nin').addEventListener('input',drawNum);
+$('nplay').addEventListener('click',()=>speak(drawNum()));
+const setN=n=>{$('nin').value=Math.max(0,n);speak(drawNum())};
+$('nm').addEventListener('click',()=>setN(+$('nin').value-1));$('np').addEventListener('click',()=>setN(+$('nin').value+1));
+$('nr').addEventListener('click',()=>setN(Math.floor(Math.random()*1000)));
+$('v-numbers').addEventListener('click',e=>{const t=e.target.closest('.sp[data-s]');if(t){speak(t.dataset.s);flash(t)}});
+let qn=null,qs=0,qt=0;
+$('qplay').addEventListener('click',()=>{if(qn===null){qn=Math.floor(Math.random()*101);$('qres').textContent='';$('qin').value=''}const w=numWord(qn);speak(w?w[0]:String(qn))});
+$('qchk').addEventListener('click',()=>{if(qn===null){$('qres').textContent='Press play first.';return}const g=+$('qin').value;qt++;const w=numWord(qn);const lab=w?` (${w[1]||w[0]})`:'';
+  if(g===qn){qs++;$('qres').textContent=`Correct! ${qn}${lab}. Score ${qs}/${qt}`}else{$('qres').textContent=`It was ${qn}${lab}. Score ${qs}/${qt}`}qn=null});
+
+/* ---------- splash: "word" in all 14 languages ---------- */
+const WORDS={en:['Word','word'],ar:['كلمة','kalima'],es:['Palabra','palabra'],hi:['शब्द','shabd'],ru:['Слово','slovo'],ml:['പദം','padam'],si:['වචනය','vachanaya'],ta:['சொல்','sol'],my:['စကားလုံး','zaga-loun'],pa:['ਸ਼ਬਦ','shabad'],bn:['শব্দ','shobdo'],zh:['词','cí'],ja:['単語','tango'],ur:['لفظ','lafz']};
+const runSplash=()=>{const sp=$('splash');if(!sp)return;let done=false;window.SPLASH_ON=true;
+  try{if(window.AndroidTTS&&AndroidTTS.setBarColor)AndroidTTS.setBarColor('#ececec')}catch(e){}
+  const end=()=>{if(done)return;done=true;window.SPLASH_ON=false;applyTheme();sp.classList.add('out');setTimeout(()=>sp.remove(),400)};
+  sp.addEventListener('click',end);
+  $('sall').innerHTML=LANGS.map(l=>`<span style="font-family:${l.font.replace(/"/g,"'")},Figtree,sans-serif;color:${l.hd}">${esc(WORDS[l.c][0])}</span>`).join(' ');
+  setTimeout(end,1400)};
+runSplash();
+
+/* ---------- start ---------- */
+applyTheme();
+if(ST.lang&&BY[ST.lang])chooseLang(ST.lang);else openPick();
+}
+</script>
+</body>
+</html>
