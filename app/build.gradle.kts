@@ -14,7 +14,7 @@ android {
         // Goes up by one on every GitHub build, so each new APK installs over the old one.
         val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
         versionCode = 100 + run
-        versionName = "1.1.$run"
+        versionName = "2.0.$run"
     }
 
     // Your permanent signing key. GitHub puts it in place from your repository secrets.
@@ -49,4 +49,5 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.activity:activity-ktx:1.9.3")
 }
