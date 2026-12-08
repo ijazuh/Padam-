@@ -1,4 +1,4 @@
-name: Build APK
+name: Build Padam APK
 on:
   push:
   workflow_dispatch:
