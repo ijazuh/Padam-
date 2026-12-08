@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.net.Uri
 import android.speech.tts.TextToSpeech
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
@@ -12,12 +13,15 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import java.util.Locale
+import org.json.JSONObject
 
 class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
@@ -26,6 +30,24 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var tts: TextToSpeech? = null
     @Volatile private var ttsReady = false
     private var currentLang = ""
+    private var pendingSave: String? = null
+
+    /** Save a progress backup (XML) wherever the person chooses: no storage permission needed. */
+    private val saveDoc = registerForActivityResult(ActivityResultContracts.CreateDocument("text/xml")) { uri: Uri? ->
+        val text = pendingSave; pendingSave = null
+        var ok = false
+        if (uri != null && text != null) {
+            try { contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) }; ok = true } catch (_: Exception) {}
+        }
+        webView.evaluateJavascript("window.padamFileSaved&&window.padamFileSaved(${if (ok) "true" else if (uri == null) "null" else "false"})", null)
+    }
+
+    /** Pick a backup file to restore. */
+    private val openDoc = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null) return@registerForActivityResult
+        val text = try { contentResolver.openInputStream(uri)?.use { it.readBytes().toString(Charsets.UTF_8) } } catch (_: Exception) { null }
+        webView.evaluateJavascript("window.padamFileOpened&&window.padamFileOpened(${JSONObject.quote(text ?: "")})", null)
+    }
 
     /** Language tags like "hi-IN" or "zh-CN" from the page. */
     private fun localeOf(tag: String): Locale = Locale.forLanguageTag(tag)
@@ -74,6 +96,18 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
 
+        /** Export: ask where to save the XML backup. */
+        @JavascriptInterface
+        fun saveFile(name: String, text: String) {
+            runOnUiThread { pendingSave = text; try { saveDoc.launch(name) } catch (_: Exception) { pendingSave = null } }
+        }
+
+        /** Restore: let the person pick a backup file. */
+        @JavascriptInterface
+        fun openFile() {
+            runOnUiThread { try { openDoc.launch(arrayOf("text/xml", "application/xml", "text/plain", "*/*")) } catch (_: Exception) {} }
+        }
+
         /** Colors the status bar and navigation bar to match the language's flag. */
         @JavascriptInterface
         fun setBarColor(hex: String) {
@@ -115,7 +149,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         // The app draws its own space for the status bar and navigation bar, so the
         // header never hides behind them (needed on Android 15+, works on Android 8+).
-        val start = Color.parseColor("#ECECEC")
+        val start = ContextCompat.getColor(this, R.color.page_bg)   // same as the splash screen, light or dark
+        val lightStart = (0.299 * Color.red(start) + 0.587 * Color.green(start) + 0.114 * Color.blue(start)) / 255 > 0.6
         root = FrameLayout(this)
         root.setBackgroundColor(start)
         root.addView(webView, FrameLayout.LayoutParams(
@@ -128,8 +163,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             window.navigationBarColor = start
         }
         WindowCompat.getInsetsController(window, root).apply {
-            isAppearanceLightStatusBars = true       // dark icons on the grey splash
-            isAppearanceLightNavigationBars = true
+            isAppearanceLightStatusBars = lightStart       // dark icons on the light splash, light icons in dark mode
+            isAppearanceLightNavigationBars = lightStart
         }
         ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(
