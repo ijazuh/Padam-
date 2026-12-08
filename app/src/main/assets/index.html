@@ -67,16 +67,20 @@ nav a.on{background:var(--bg);color:var(--co);opacity:1}
 .pick .close{position:sticky;top:0;float:right;border:0;background:#16181d;color:#fff;border-radius:999px;padding:8px 14px;font-weight:700;min-height:40px}
 </style>
 <style>
-.splash{position:fixed;inset:0;z-index:50;background:#ececec;color:#16181d;display:grid;place-items:center;text-align:center;padding:24px;transition:opacity .35s}
+.splash{position:fixed;inset:0;z-index:50;background:#ececec;color:#305496;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 16px;transition:opacity .4s;overflow:hidden}
 .splash.out{opacity:0;pointer-events:none}
-.splash .sb{font-weight:800;font-size:40px;letter-spacing:-.02em;line-height:1}
-.splash .sb span{font-family:'Noto Sans Malayalam',sans-serif;font-weight:700;font-size:26px;color:#5e6573;margin-left:8px}
-.splash .all{max-width:340px;margin:18px auto 0;font-size:20px;line-height:1.9}
-.splash .all span{margin:0 6px;white-space:nowrap;font-weight:700}
-@media (prefers-reduced-motion:reduce){.splash{transition:none}}
+.cloud{position:relative;z-index:2;width:min(340px,88vw);margin-bottom:4px}
+.cloud svg{display:block;width:100%;height:auto}
+.cloud .sb{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);line-height:1;color:#305496;white-space:nowrap}
+.cloud .sb span{font-family:'Noto Sans Malayalam',sans-serif;font-weight:800;font-size:clamp(46px,14vw,60px);text-shadow:3px 3px 0 #cfe1ff}
+.splash .all{position:relative;z-index:1;max-width:420px;display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:4px 14px;font-size:clamp(24px,7vw,30px);line-height:1.6;font-weight:700;color:#305496}
+.splash .all span{display:inline-block;white-space:nowrap;opacity:0;animation:drop .9s cubic-bezier(.3,.7,.4,1) forwards}
+@keyframes drop{0%{opacity:0;transform:translateY(-230px) scale(.5)}12%{opacity:1}55%{transform:translateY(0) scale(1)}70%{transform:translateY(-22px)}82%{transform:translateY(0)}91%{transform:translateY(-7px)}100%{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.splash .all span{animation:none;opacity:1}.splash{transition:none}}
 </style>
-<div class="splash" id="splash" role="img" aria-label="Padam: the word for word in 14 languages">
-  <div><div class="sb">Padam<span>പദം</span></div><div class="all" id="sall"></div></div>
+<div class="splash" id="splash" role="img" aria-label="പദം (Padam): the word for word in many languages">
+  <div class="cloud"><svg viewBox="0 0 340 200" aria-hidden="true"><defs><clipPath id="cs"><circle cx="70" cy="122" r="46"/><circle cx="118" cy="84" r="54"/><circle cx="182" cy="70" r="60"/><circle cx="243" cy="92" r="50"/><circle cx="286" cy="128" r="36"/><circle cx="48" cy="142" r="32"/><rect x="44" y="110" width="250" height="62" rx="31"/></clipPath></defs><g transform="translate(9 11)" fill="#305496" opacity=".28"><circle cx="70" cy="122" r="46"/><circle cx="118" cy="84" r="54"/><circle cx="182" cy="70" r="60"/><circle cx="243" cy="92" r="50"/><circle cx="286" cy="128" r="36"/><circle cx="48" cy="142" r="32"/><rect x="44" y="110" width="250" height="62" rx="31"/></g><g fill="#1b2a4a" stroke="#1b2a4a" stroke-width="13" stroke-linejoin="round"><circle cx="70" cy="122" r="46"/><circle cx="118" cy="84" r="54"/><circle cx="182" cy="70" r="60"/><circle cx="243" cy="92" r="50"/><circle cx="286" cy="128" r="36"/><circle cx="48" cy="142" r="32"/><rect x="44" y="110" width="250" height="62" rx="31"/></g><g fill="#cfe1ff"><circle cx="70" cy="122" r="46"/><circle cx="118" cy="84" r="54"/><circle cx="182" cy="70" r="60"/><circle cx="243" cy="92" r="50"/><circle cx="286" cy="128" r="36"/><circle cx="48" cy="142" r="32"/><rect x="44" y="110" width="250" height="62" rx="31"/></g><g clip-path="url(#cs)"><g fill="#ffffff" transform="translate(0 -13)"><circle cx="70" cy="122" r="46"/><circle cx="118" cy="84" r="54"/><circle cx="182" cy="70" r="60"/><circle cx="243" cy="92" r="50"/><circle cx="286" cy="128" r="36"/><circle cx="48" cy="142" r="32"/><rect x="44" y="110" width="250" height="62" rx="31"/></g></g><g fill="none" stroke="#9fb6dd" stroke-width="5" stroke-linecap="round"><path d="M88 62c8-9 19-13 30-12"/><path d="M160 36c10-7 22-9 34-7"/><path d="M232 66c7-4 15-5 22-3"/></g></svg><div class="sb"><span>പദം</span></div></div>
+  <div class="all" id="sall"></div>
 </div>
 <div class="pick" id="pick" hidden><div class="pin">
   <button class="close" id="pclose" hidden>Back</button>
@@ -479,12 +483,16 @@ $('qchk').addEventListener('click',()=>{if(qn===null){$('qres').textContent='Pre
 
 /* ---------- splash: "word" in all 14 languages ---------- */
 const WORDS={en:['Word','word'],ar:['كلمة','kalima'],es:['Palabra','palabra'],hi:['शब्द','shabd'],ru:['Слово','slovo'],ml:['പദം','padam'],si:['වචනය','vachanaya'],ta:['சொல்','sol'],my:['စကားလုံး','zaga-loun'],pa:['ਸ਼ਬਦ','shabad'],bn:['শব্দ','shobdo'],zh:['词','cí'],ja:['単語','tango'],ur:['لفظ','lafz']};
+const MORE=[['Mot','French'],['Wort','German'],['Parola','Italian'],['Palavra','Portuguese'],['Kelime','Turkish'],['واژه','Persian','"Noto Naskh Arabic"'],['단어','Korean','"Noto Sans KR"'],['Kata','Indonesian'],['Neno','Swahili'],['Λέξη','Greek'],['מילה','Hebrew','"Noto Sans Hebrew"'],['คำ','Thai','"Noto Sans Thai"'],['Từ','Vietnamese'],['పదం','Telugu','"Noto Sans Telugu"'],['ಪದ','Kannada','"Noto Sans Kannada"'],['શબ્દ','Gujarati','"Noto Sans Gujarati"'],['Salita','Filipino'],['Słowo','Polish'],['Woord','Dutch'],['Слово','Ukrainian'],['ቃል','Amharic','"Noto Sans Ethiopic"'],['Ord','Swedish']];
 const runSplash=()=>{const sp=$('splash');if(!sp)return;let done=false;window.SPLASH_ON=true;
   try{if(window.AndroidTTS&&AndroidTTS.setBarColor)AndroidTTS.setBarColor('#ececec')}catch(e){}
-  const end=()=>{if(done)return;done=true;window.SPLASH_ON=false;applyTheme();sp.classList.add('out');setTimeout(()=>sp.remove(),400)};
+  const end=()=>{if(done)return;done=true;window.SPLASH_ON=false;applyTheme();sp.classList.add('out');setTimeout(()=>sp.remove(),450)};
   sp.addEventListener('click',end);
-  $('sall').innerHTML=LANGS.map(l=>`<span style="font-family:${l.font.replace(/"/g,"'")},Figtree,sans-serif;color:${l.hd}">${esc(WORDS[l.c][0])}</span>`).join(' ');
-  setTimeout(end,1400)};
+  const items=LANGS.map(l=>[WORDS[l.c][0],l.font]).concat(MORE.map(m=>[m[0],m[2]||'Figtree']));
+  for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}
+  items.sort((a,b)=>(a[0]==='പദം'?-1:0)-(b[0]==='പദം'?-1:0));
+  $('sall').innerHTML=items.map((it,i)=>`<span style="font-family:${it[1].replace(/"/g,"'")},Figtree,sans-serif;animation-delay:${(0.15+i*0.055).toFixed(2)}s">${esc(it[0])}</span>`).join('');
+  setTimeout(end,1150+items.length*55+900)};
 runSplash();
 
 /* ---------- start ---------- */
