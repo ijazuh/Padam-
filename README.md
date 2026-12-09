@@ -13,8 +13,3 @@ Padam (പദം, Malayalam for "word"): an offline language app for 20 language
 ## Screenshots
 
 <p align="center"><img src="docs/preview-10-languages.png" alt="Padam in 10 screens: English, Arabic, Spanish, Malayalam, German, Korean, Hindi, Burmese, Korean (dark) and Japanese" width="100%"></p>
-
-
-The same signing key and app ID (`com.sayit.world`) mean each new build installs over the old app and keeps your progress.
-
-Never put the signing key or its password in this repository as a file.
