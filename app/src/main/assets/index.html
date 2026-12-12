@@ -74,7 +74,8 @@ nav a.on .ind{background:var(--md-secondary-container);color:var(--md-on-seconda
 .card2 .eng{font-size:14px;line-height:20px;color:var(--md-on-surface-variant);display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 8px;letter-spacing:.016em}
 .card2 .eng b{font-weight:500;white-space:nowrap;color:var(--c)}
 .card2.cur{background:var(--md-secondary-container);color:var(--md-on-secondary-container);box-shadow:none}
-.pick .close{position:sticky;top:0;z-index:2;display:inline-flex;align-items:center;gap:8px;border:0;background:var(--md-secondary-container);color:var(--md-on-secondary-container);border-radius:20px;height:40px;padding:0 16px 0 12px;font-weight:500;font-size:14px;box-shadow:var(--e2)}
+.pick .ptop{position:sticky;top:calc(-16px - env(safe-area-inset-top,0px));z-index:2;background:var(--md-surface);margin:-16px -16px 12px;padding:12px 16px}
+.pick .close{display:inline-flex;align-items:center;gap:8px;border:0;background:var(--md-secondary-container);color:var(--md-on-secondary-container);border-radius:20px;height:40px;padding:0 16px 0 12px;font-weight:500;font-size:14px;box-shadow:none}
 .pick .close svg{width:18px;height:18px}
 
 /* ---------- shared fields, buttons ---------- */
@@ -264,12 +265,12 @@ nav a.on .ind{background:var(--md-secondary-container);color:var(--md-on-seconda
   <div class="by">by ijaz <span class="sep">|</span> a little love from kerala <span class="emo" aria-hidden="true">❤️</span><span class="palm" aria-hidden="true">🌴</span></div>
 </div>
 <div class="pick" id="pick" hidden><div class="pin">
-  <button class="close sl" id="pclose" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>Back</button>
+  <div class="ptop" id="ptop" hidden><button class="close sl" id="pclose"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>Back</button></div>
   <div class="brand">Padam <span>പദം</span></div>
   <h2>Which language do you want to learn?</h2>
   <p class="sub">Tap a language to start.</p>
   <div class="cards" id="cards"></div>
-  <p class="note" style="margin-top:18px">Word counts depend on the free dictionaries available for each language. Arabic uses the UAE flag; Hindi, Malayalam, Tamil and Punjabi use India's flag.</p>
+  
 </div></div>
 
 
@@ -279,7 +280,7 @@ nav a.on .ind{background:var(--md-secondary-container);color:var(--md-on-seconda
   <div class="prog"><span id="ptxt">Today: 0 learned</span><span id="ptot"></span></div>
   <div class="bar"><i id="pbar"></i></div>
   <div class="card" id="pcard"><p class="note">Choose a language to start.</p></div>
-  <p class="note">Listen, then say the word out loud. Your progress is saved separately for each language on this phone.</p>
+  
 </section>
 
 
@@ -287,14 +288,14 @@ nav a.on .ind{background:var(--md-secondary-container);color:var(--md-on-seconda
   <div class="search"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg><input id="q" type="search" placeholder="Search…" autocomplete="off" aria-label="Search words"></div>
   <select class="sel" id="wcat" aria-label="Topic" style="margin-top:10px"></select>
   <p class="note" id="wcount"></p>
-  <p class="note" id="wsrc" style="margin-top:-6px"></p>
+  <p class="note" id="wsrc" hidden style="margin-top:-6px"></p>
   <ul class="list" id="list"></ul>
   <button class="more sl" id="more" hidden>Show more</button>
 </section>
 
 
 <section id="v-letters" hidden>
-  <p class="note" id="lnote">Tap a letter to hear it.</p>
+  <p class="note" id="lnote" hidden></p>
   <div class="ld" id="ldet"></div>
   <div id="lgroups"></div>
 </section>
@@ -318,12 +319,11 @@ nav a.on .ind{background:var(--md-secondary-container);color:var(--md-on-seconda
     <div class="res" id="qres"></div>
   </div>
   <h3 id="th1">Numbers</h3><table class="ntab" id="tn1"></table>
-  <p class="note" id="nnote"></p>
+  <p class="note" id="nnote" hidden></p>
 </section>
 <section id="v-safe" hidden>
-  <div class="sintro">Phrases for travellers: emergencies, health, directions, signs, money and food. Tap <b>▶</b> to hear one, or tap the phrase to show it in big letters to someone.</div>
   <div id="sgroups"></div>
-  <p class="note" id="snote"></p>
+  <p class="note" id="snote" hidden></p>
 </section>
 <p class="note" id="voice"></p>
 </main>
@@ -552,7 +552,7 @@ window.addEventListener('hashchange',show);show();
 
 /* ---------- picker ---------- */
 const drawCards=()=>{$('cards').innerHTML=LANGS.map(l=>`<button class="card2 sl${LANG&&LANG.c===l.c?' cur':''}" data-c="${l.c}" style="--c:${PCOL(l)}">${flagSVG(l.flag)}<span class="cb"><span class="nat t" style="font-family:${l.font.replace(/"/g,"'")},Roboto,sans-serif${l.rtl?';direction:rtl;text-align:left':''}">${esc(l.nat)}</span><span class="eng">${esc(l.name)}<b>${COUNTS[l.c].toLocaleString()} words</b></span></span><svg class="chev" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z"/></svg></button>`).join('')};
-const openPick=()=>{applyTheme();drawCards();$('pclose').hidden=!LANG;$('pick').hidden=false;$('pick').scrollTop=0};
+const openPick=()=>{applyTheme();drawCards();$('ptop').hidden=!LANG;$('pick').hidden=false;$('pick').scrollTop=0};
 $('cards').addEventListener('click',e=>{const b=e.target.closest('.card2');if(!b)return;$('pick').hidden=true;chooseLang(b.dataset.c)});
 $('chg').addEventListener('click',openPick);$('pclose').addEventListener('click',()=>{$('pick').hidden=true});
 
@@ -661,7 +661,7 @@ const drawList=()=>{if(!W.length)return;const qq=q.trim();const ql=flat(qq);if(q
     if(qq&&!FX[i].includes(ql))continue;rs.push(i)}
   $('wcount').textContent=`${rs.length.toLocaleString()} ${rs.length===1?'entry':'entries'}`;
   $('wsrc').textContent=NOTE+(CHK?` Entries marked “auto” were added automatically from free dictionaries, so a few may be off.`:(LANG.c!=='en'?' Meanings were added automatically from free dictionaries, so a few may be off.':''));
-  $('list').innerHTML=rs.length?rs.slice(0,lim).map(i=>{const w=W[i];return `<li class="row"><button class="sp sl" data-i="${i}" aria-label="Listen">${ICON}</button><div><div class="a t" lang="${LANG.c}">${esc(w[0])}</div>${w[1]?`<div class="tt">${esc(w[1])}</div>`:''}<div class="e">${esc(w[2])}${CHK&&i>=CHK?' <span class="meta">· auto</span>':''}</div></div></li>`}).join(''):'<li class="empty">Nothing found. Try another word.</li>';
+  $('list').innerHTML=rs.length?rs.slice(0,lim).map(i=>{const w=W[i];return `<li class="row"><button class="sp sl" data-i="${i}" aria-label="Listen">${ICON}</button><div><div class="a t" lang="${LANG.c}">${esc(w[0])}</div>${w[1]?`<div class="tt">${esc(w[1])}</div>`:''}<div class="e">${esc(w[2])}${CHK&&i>=CHK?' ':''}</div></div></li>`}).join(''):'<li class="empty">Nothing found. Try another word.</li>';
   $('more').hidden=rs.length<=lim};
 let qT=0;$('q').addEventListener('input',e=>{q=e.target.value;lim=80;clearTimeout(qT);qT=setTimeout(drawList,W.length>20000?220:60)});
 $('wcat').addEventListener('change',e=>{wc=+e.target.value;lim=80;drawList()});
@@ -854,7 +854,7 @@ runSplash();
 
 /* ---------- start ---------- */
 applyTheme();
-if(ST.lang&&BY[ST.lang])chooseLang(ST.lang);else openPick();
+openPick();   /* always start on the language list; your last language is highlighted */
 }
 </script>
 </body>
