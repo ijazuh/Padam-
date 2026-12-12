@@ -29,7 +29,6 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var root: FrameLayout
     private var tts: TextToSpeech? = null
     @Volatile private var ttsReady = false
-    private var currentLang = ""
     private var pendingSave: String? = null
 
     /** Save a progress backup (XML) wherever the person chooses: no storage permission needed. */
@@ -52,12 +51,47 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     /** Language tags like "hi-IN" or "zh-CN" from the page. */
     private fun localeOf(tag: String): Locale = Locale.forLanguageTag(tag)
 
-    private fun useLanguage(tag: String): Boolean {
-        val engine = tts ?: return false
-        if (tag != currentLang) {
-            val r = engine.setLanguage(localeOf(tag))
+    /* Other voice apps on the phone (e.g. eSpeak NG or SM Myanmar TTS), used when the default one
+       has no voice for a language, such as Burmese on Pixel phones. */
+    private val extra = java.util.concurrent.ConcurrentHashMap<String, TextToSpeech>()
+    private val extraReady: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    private val langSet = HashMap<TextToSpeech, String>()
+
+    private fun loadOtherEngines() {
+        val main = tts ?: return
+        val def = try { main.defaultEngine } catch (_: Exception) { null }
+        for (e in try { main.engines } catch (_: Exception) { emptyList() }) {
+            if (e.name == def || extra.containsKey(e.name)) continue
+            extra[e.name] = TextToSpeech(this, { st ->
+                if (st == TextToSpeech.SUCCESS) {
+                    extraReady.add(e.name)
+                    runOnUiThread { if (::webView.isInitialized) webView.evaluateJavascript("window.padamRecheck&&window.padamRecheck()", null) }
+                }
+            }, e.name)
+        }
+    }
+
+    private fun canSpeak(engine: TextToSpeech, tag: String): Locale? {
+        val loc = localeOf(tag)
+        for (c in listOf(loc, Locale.forLanguageTag(loc.language))) {
+            val r = try { engine.isLanguageAvailable(c) } catch (_: Exception) { TextToSpeech.LANG_NOT_SUPPORTED }
+            if (r >= TextToSpeech.LANG_AVAILABLE) return c
+        }
+        return null
+    }
+
+    /** The default voice app if it has the language, otherwise the first other voice app that does. */
+    private fun pick(tag: String): Pair<TextToSpeech, Locale>? {
+        tts?.let { if (ttsReady) canSpeak(it, tag)?.let { l -> return Pair(it, l) } }
+        for ((name, e) in extra) if (name in extraReady) canSpeak(e, tag)?.let { l -> return Pair(e, l) }
+        return null
+    }
+
+    private fun useLanguage(engine: TextToSpeech, loc: Locale, tag: String): Boolean {
+        if (langSet[engine] != tag) {
+            val r = engine.setLanguage(loc)
             if (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) return false
-            currentLang = tag
+            langSet[engine] = tag
         }
         return true
     }
@@ -66,23 +100,18 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     inner class TtsBridge {
         @JavascriptInterface
         fun speak(text: String, rate: Float, lang: String) {
-            val engine = tts ?: return
-            if (!ttsReady) return
             runOnUiThread {
-                if (!useLanguage(lang)) return@runOnUiThread
+                val (engine, loc) = pick(lang) ?: return@runOnUiThread
+                if (!useLanguage(engine, loc, lang)) return@runOnUiThread
+                (listOfNotNull(tts) + extra.values).forEach { if (it !== engine) try { it.stop() } catch (_: Exception) {} }
                 engine.setSpeechRate(rate.coerceIn(0.3f, 2.0f))
                 engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "sayit")
             }
         }
 
-        /** True if this phone can speak the language. */
+        /** True if any voice app on this phone can speak the language. */
         @JavascriptInterface
-        fun isReady(lang: String): Boolean {
-            val engine = tts ?: return false
-            if (!ttsReady) return false
-            val r = engine.isLanguageAvailable(localeOf(lang))
-            return r >= TextToSpeech.LANG_AVAILABLE
-        }
+        fun isReady(lang: String): Boolean = pick(lang) != null
 
         /** Opens the system screen that downloads voices. */
         @JavascriptInterface
@@ -184,16 +213,20 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     override fun onInit(status: Int) {
         ttsReady = status == TextToSpeech.SUCCESS
+        if (ttsReady) loadOtherEngines()
     }
 
     override fun onResume() {
         super.onResume()
-        currentLang = ""   // re-check the voice after the person installs one
+        langSet.clear()    // re-check the voice after the person installs one
+        if (ttsReady) loadOtherEngines()   // pick up a voice app installed while Padam was open
+        if (::webView.isInitialized) webView.evaluateJavascript("window.padamRecheck&&window.padamRecheck()", null)
     }
 
     override fun onDestroy() {
         tts?.stop()
         tts?.shutdown()
+        extra.values.forEach { try { it.shutdown() } catch (_: Exception) {} }
         webView.destroy()
         super.onDestroy()
     }
