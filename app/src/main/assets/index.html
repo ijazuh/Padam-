@@ -533,9 +533,10 @@ const P=()=>{const c=LANG.c;if(!ST.p[c])ST.p[c]={learned:{},cat:-1,deck:[],day:'
 const AT=window.AndroidTTS;const synth=window.speechSynthesis;let voices=[];
 const pickVoice=tag=>{const base=tag.split('-')[0];return voices.find(v=>v.lang.replace('_','-')===tag&&/google/i.test(v.name))||voices.find(v=>v.lang.replace('_','-')===tag)||voices.find(v=>v.lang.toLowerCase().startsWith(base)&&/google/i.test(v.name))||voices.find(v=>v.lang.toLowerCase().startsWith(base))||null};
 const checkVoice=()=>{if(!LANG)return;const n=LANG.name;
-  if(AT){setTimeout(()=>{try{$('voice').innerHTML=AT.isReady(LANG.tts)?'':`${n} voice is not installed on this phone. <button class="chip sl" id="inst">Install ${esc(n)} voice</button>`}catch(e){}},1200);return}
+  if(AT){setTimeout(()=>{try{$('voice').innerHTML=AT.isReady(LANG.tts)?'':`<b>No ${esc(n)} voice on this phone yet.</b> Try <button class="chip sl" id="inst">Install ${esc(n)} voice</button>. If your phone's voice app has no ${esc(n)} (Google has no Burmese, for example), install a free voice app that does, such as <b>eSpeak NG</b>. Padam will use it for ${esc(n)} automatically and keep your usual voice for everything else.`}catch(e){}},1200);return}
   if(!synth){$('voice').textContent='This browser cannot speak. Open the page in Chrome.';return}
   $('voice').textContent=(voices.length&&!pickVoice(LANG.tts))?`No ${n} voice found on this device. On Android: Settings → System → Languages → Text-to-speech output → Google engine settings → Install voice data → ${n}.`:''};
+window.padamRecheck=()=>{try{checkVoice()}catch(e){}};
 const loadVoices=()=>{try{voices=synth?synth.getVoices():[]}catch(e){voices=[]}checkVoice()};
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
 document.addEventListener('click',e=>{if(e.target.id==='inst'){try{AT.installVoice(LANG.tts)}catch(x){}}});
